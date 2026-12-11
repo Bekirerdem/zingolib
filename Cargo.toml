@@ -17,7 +17,7 @@ members = [
 # 0.30, which pins the same release candidate 0.29 did). Members still consume
 # netutils through the `zingo-netutils` path dependency below, resolved in
 # THIS lockfile with `nym` off. See docs/adr/0011-nym-mixnet-transmission.md.
-exclude = ["zingo-netutils"]
+exclude = ["zingo-netutils", "zkoy-vendor"]
 resolver = "2"
 
 [workspace.dependencies]
@@ -151,6 +151,10 @@ rust-embed = "8"
 opt-level = 3
 
 [patch.crates-io]
+# ZKöy: NU8 backport (ZIP 280: branch ID 0x42e13092, Testnet height 4,726,000) onto the
+# Zakura 2.2.0 stack. Only these two crates name the network upgrades exhaustively.
+zakura-protocol = { path = "zkoy-vendor/zakura-protocol" }
+zakura-primitives = { path = "zkoy-vendor/zakura-primitives" }
 # Ironwood (NU6.3) proto fields (CompactTx.ironwoodActions, TreeState.ironwoodTree,
 # ShieldedProtocol.ironwood, ChainMetadata.ironwoodCommitmentTreeSize). The rev is
 # upstream main after PR #5 merged the Ironwood protos; the crate version is still

@@ -143,6 +143,7 @@ pub(crate) mod consealed {
                     NetworkUpgrade::Nu6_3 => activation_heights.nu6_3().map(BlockHeight::from_u32),
                     // Zakura 2.x always defines NU7; regtest activation heights do not carry it.
                     NetworkUpgrade::Nu7 => None,
+                    NetworkUpgrade::Nu8 => None,
                 },
             }
         }
