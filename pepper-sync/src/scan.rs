@@ -209,6 +209,17 @@ where
         witness_data,
     } = scan_data;
 
+    // Targets this scan read out of the served blocks must be fetchable; the
+    // ones handed in from an earlier scan may belong to a chain that is gone.
+    let decrypted_txids: BTreeSet<TxId> = decrypted_scan_targets
+        .iter()
+        .map(|scan_target| scan_target.txid)
+        .collect();
+    let carried_over: BTreeSet<TxId> = scan_targets
+        .iter()
+        .map(|scan_target| scan_target.txid)
+        .filter(|txid| !decrypted_txids.contains(txid))
+        .collect();
     scan_targets.append(&mut decrypted_scan_targets);
 
     let mut outpoints = BTreeMap::new();
@@ -217,6 +228,7 @@ where
         consensus_parameters,
         ufvks,
         scan_targets,
+        &carried_over,
         decrypted_note_data,
         &wallet_blocks,
         &mut outpoints,

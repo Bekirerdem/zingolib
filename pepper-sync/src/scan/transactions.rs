@@ -34,7 +34,7 @@ use zip32::AccountId;
 
 use crate::{
     client::{self, FetchRequest},
-    error::ScanError,
+    error::{ScanError, ServerError},
     keys::{self, KeyId, transparent::TransparentAddressId},
     wallet::{
         IronwoodNote, NullifierMap, OrchardNote, OutgoingIronwoodNote, OutgoingNote,
@@ -87,6 +87,7 @@ pub(crate) async fn scan_transactions(
     consensus_parameters: &impl consensus::Parameters,
     ufvks: &HashMap<AccountId, UnifiedFullViewingKey>,
     scan_targets: BTreeSet<ScanTarget>,
+    carried_over: &BTreeSet<TxId>,
     decrypted_note_data: DecryptedNoteData,
     wallet_blocks: &BTreeMap<BlockHeight, WalletBlock>,
     outpoint_map: &mut BTreeMap<OutputId, ScanTarget>,
@@ -99,12 +100,32 @@ pub(crate) async fn scan_transactions(
             continue;
         }
 
-        let (transaction, block_height) = client::get_transaction_and_block_height(
+        let (transaction, block_height) = match client::get_transaction_and_block_height(
             fetch_request_sender.clone(),
             consensus_parameters,
             scan_target.txid,
         )
-        .await?;
+        .await
+        {
+            Ok(found) => found,
+            // zkoy: a rescan keeps the wallet's earlier transactions as scan
+            // targets. After the chain is replaced under the wallet (the Testnet
+            // NU8 split) some of them exist on no chain the server follows, and
+            // the server answers "not found" forever. A target this scan did not
+            // find in the blocks it was served is dropped instead of ending sync.
+            Err(ServerError::RequestFailed(status))
+                if status.code() == tonic::Code::NotFound
+                    && carried_over.contains(&scan_target.txid) =>
+            {
+                tracing::warn!(
+                    "scan target {} at height {} is not on the server's chain, dropped",
+                    scan_target.txid,
+                    scan_target.block_height
+                );
+                continue;
+            }
+            Err(e) => return Err(e.into()),
+        };
 
         if transaction.txid() != scan_target.txid {
             return Err(ScanError::IncorrectTxid {

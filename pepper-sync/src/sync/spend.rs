@@ -203,6 +203,7 @@ where
         consensus_parameters,
         ufvks,
         spending_scan_targets,
+        &BTreeSet::new(),
         DecryptedNoteData::new(),
         &wallet_blocks,
         &mut outpoint_map,
